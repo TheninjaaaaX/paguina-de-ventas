@@ -1,0 +1,355 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Luxe | Ropa de Marca</title>
+    <style>
+        /* CSS: Estilos base */
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            margin: 0;
+            padding: 0;
+            background-color: #f8f9fa;
+            color: #333;
+        }
+        header {
+            background-color: #1a1a1a;
+            color: white;
+            padding: 1rem 2rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .container {
+            display: flex;
+            padding: 2rem;
+            gap: 2rem;
+        }
+        .products {
+            flex: 2;
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+            gap: 1.5rem;
+        }
+        .product-card {
+            background: white;
+            padding: 1.5rem;
+            border-radius: 8px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.05);
+            text-align: center;
+        }
+        .product-card img {
+            max-width: 100%;
+            height: 200px;
+            object-fit: cover;
+            border-radius: 4px;
+        }
+        .price {
+            font-size: 1.2rem;
+            font-weight: bold;
+            color: #2c3e50;
+            margin: 10px 0;
+        }
+        button {
+            background-color: #1a1a1a;
+            color: white;
+            border: none;
+            padding: 10px 15px;
+            cursor: pointer;
+            border-radius: 4px;
+            width: 100%;
+            font-weight: bold;
+            transition: background 0.3s;
+        }
+        button:hover {
+            background-color: #333;
+        }
+        .btn-cancel {
+            background-color: #e74c3c;
+            margin-top: 10px;
+        }
+        .btn-cancel:hover {
+            background-color: #c0392b;
+        }
+        
+        /* Carrito */
+        .cart-section {
+            flex: 1;
+            background: white;
+            padding: 2rem;
+            border-radius: 8px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.05);
+            height: fit-content;
+        }
+        .cart-item {
+            display: flex;
+            justify-content: space-between;
+            border-bottom: 1px solid #eee;
+            padding: 10px 0;
+        }
+        .total-section {
+            margin-top: 20px;
+            font-size: 1.5rem;
+            font-weight: bold;
+            text-align: right;
+            border-top: 2px solid #1a1a1a;
+            padding-top: 10px;
+        }
+        .checkout-btn {
+            background-color: #27ae60;
+            margin-top: 20px;
+            font-size: 1.1rem;
+        }
+        .checkout-btn:hover {
+            background-color: #219a52;
+        }
+        
+        /* Modales (Pago y Factura) */
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.8);
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+        }
+        .modal-content {
+            background: white;
+            padding: 2rem;
+            border-radius: 8px;
+            width: 400px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.2);
+        }
+        
+        /* Formulario de Pago */
+        .form-group {
+            margin-bottom: 15px;
+            text-align: left;
+        }
+        .form-group label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: bold;
+            font-size: 0.9rem;
+        }
+        .form-group input {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+            box-sizing: border-box;
+            font-size: 1rem;
+        }
+        .form-row {
+            display: flex;
+            gap: 15px;
+        }
+        
+        /* Factura */
+        .invoice-box {
+            font-family: monospace;
+        }
+        .invoice-header {
+            text-align: center;
+            margin-bottom: 20px;
+            border-bottom: 1px dashed #333;
+            padding-bottom: 10px;
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <h1>Luxe Boutique</h1>
+        <div>Carrito: <span id="cart-count">0</span> items</div>
+    </header>
+
+    <div class="container">
+        <div class="products" id="product-list"></div>
+
+        <div class="cart-section">
+            <h2>Tu Carrito</h2>
+            <div id="cart-items">
+                <p>El carrito está vacío.</p>
+            </div>
+            <div class="total-section">
+                Total: $<span id="cart-total">0.00</span>
+            </div>
+            <button class="checkout-btn" onclick="openPaymentModal()">Ir a Pagar</button>
+        </div>
+    </div>
+
+    <div id="payment-modal" class="modal-overlay">
+        <div class="modal-content">
+            <h2 style="margin-top: 0; border-bottom: 2px solid #eee; padding-bottom: 10px;">Detalles de Pago</h2>
+            <form id="payment-form" onsubmit="processPayment(event)">
+                <div class="form-group">
+                    <label>Nombre en la tarjeta</label>
+                    <input type="text" required placeholder="Ej: Juan Pérez">
+                </div>
+                <div class="form-group">
+                    <label>Número de Tarjeta</label>
+                    <input type="text" required pattern="[0-9]{16}" placeholder="0000 0000 0000 0000" maxlength="16" title="Debe contener 16 números">
+                </div>
+                <div class="form-row">
+                    <div class="form-group" style="flex: 1;">
+                        <label>Vencimiento</label>
+                        <input type="text" required pattern="(0[1-9]|1[0-2])\/[0-9]{2}" placeholder="MM/AA" maxlength="5" title="Formato MM/AA">
+                    </div>
+                    <div class="form-group" style="flex: 1;">
+                        <label>CVV</label>
+                        <input type="password" required pattern="[0-9]{3,4}" placeholder="123" maxlength="4" title="3 o 4 dígitos de seguridad">
+                    </div>
+                </div>
+                <button type="submit" class="checkout-btn" style="margin-top: 10px;">Confirmar Pago de $<span id="pay-btn-total">0.00</span></button>
+                <button type="button" class="btn-cancel" onclick="closePaymentModal()">Cancelar</button>
+            </form>
+        </div>
+    </div>
+
+    <div id="invoice-modal" class="modal-overlay">
+        <div class="modal-content invoice-box">
+            <div class="invoice-header">
+                <h2>LUXE BOUTIQUE</h2>
+                <p>Orden #<span id="order-number"></span></p>
+                <p id="order-date"></p>
+                <p><strong>ESTADO: PAGADO</strong></p>
+            </div>
+            <div id="invoice-details"></div>
+            <div class="total-section">
+                TOTAL: $<span id="invoice-total"></span>
+            </div>
+            <button onclick="closeInvoice()" style="margin-top: 20px;">Cerrar e Ir al Inicio</button>
+        </div>
+    </div>
+
+    <script>
+        const products = [
+            { id: 1, name: "Camisa Oxford Premium", price: 85.00, img: "https://via.placeholder.com/200x200/eee/333?text=Camisa" },
+            { id: 2, name: "Pantalón Chino Slim", price: 120.00, img: "https://via.placeholder.com/200x200/eee/333?text=Pantalon" },
+            { id: 3, name: "Chaqueta de Cuero", price: 350.00, img: "https://via.placeholder.com/200x200/eee/333?text=Chaqueta" },
+            { id: 4, name: "Zapatos Derby Clásicos", price: 195.00, img: "https://via.placeholder.com/200x200/eee/333?text=Zapatos" }
+        ];
+
+        let cart = [];
+        let currentTotal = 0;
+
+        function renderProducts() {
+            const productList = document.getElementById('product-list');
+            products.forEach(product => {
+                productList.innerHTML += `
+                    <div class="product-card">
+                        <img src="${product.img}" alt="${product.name}">
+                        <h3>${product.name}</h3>
+                        <p class="price">$${product.price.toFixed(2)}</p>
+                        <button onclick="addToCart(${product.id})">Agregar al Carrito</button>
+                    </div>
+                `;
+            });
+        }
+
+        function addToCart(productId) {
+            const product = products.find(p => p.id === productId);
+            const existingItem = cart.find(item => item.id === productId);
+
+            if (existingItem) {
+                existingItem.quantity++;
+            } else {
+                cart.push({ ...product, quantity: 1 });
+            }
+            updateCart();
+        }
+
+        function updateCart() {
+            const cartItemsContainer = document.getElementById('cart-items');
+            const cartCount = document.getElementById('cart-count');
+            const cartTotal = document.getElementById('cart-total');
+
+            cartItemsContainer.innerHTML = '';
+            currentTotal = 0;
+            let count = 0;
+
+            if (cart.length === 0) {
+                cartItemsContainer.innerHTML = '<p>El carrito está vacío.</p>';
+            } else {
+                cart.forEach((item) => {
+                    const itemTotal = item.price * item.quantity;
+                    currentTotal += itemTotal;
+                    count += item.quantity;
+                    cartItemsContainer.innerHTML += `
+                        <div class="cart-item">
+                            <span>${item.name} (x${item.quantity})</span>
+                            <span>$${itemTotal.toFixed(2)}</span>
+                        </div>
+                    `;
+                });
+            }
+
+            cartCount.innerText = count;
+            cartTotal.innerText = currentTotal.toFixed(2);
+            document.getElementById('pay-btn-total').innerText = currentTotal.toFixed(2);
+        }
+
+        // Abrir modal de pago
+        function openPaymentModal() {
+            if (cart.length === 0) {
+                alert("Agrega productos al carrito antes de ir a pagar.");
+                return;
+            }
+            document.getElementById('payment-modal').style.display = 'flex';
+        }
+
+        // Cerrar modal de pago
+        function closePaymentModal() {
+            document.getElementById('payment-modal').style.display = 'none';
+            document.getElementById('payment-form').reset();
+        }
+
+        // Procesar formulario de pago y generar factura
+        function processPayment(event) {
+            // Prevenir que el formulario recargue la página
+            event.preventDefault(); 
+
+            // Cerrar el modal de pago
+            closePaymentModal();
+
+            // Generar la factura
+            generateInvoice();
+        }
+
+        // Generar Factura
+        function generateInvoice() {
+            const orderNumber = Math.floor(Math.random() * 1000000);
+            const date = new Date().toLocaleString();
+
+            document.getElementById('order-number').innerText = orderNumber;
+            document.getElementById('order-date').innerText = date;
+            
+            const invoiceDetails = document.getElementById('invoice-details');
+            invoiceDetails.innerHTML = '';
+            cart.forEach(item => {
+                invoiceDetails.innerHTML += `
+                    <div style="display: flex; justify-content: space-between; margin-bottom: 5px;">
+                        <span>${item.quantity}x ${item.name}</span>
+                        <span>$${(item.price * item.quantity).toFixed(2)}</span>
+                    </div>
+                `;
+            });
+
+            document.getElementById('invoice-total').innerText = currentTotal.toFixed(2);
+            document.getElementById('invoice-modal').style.display = 'flex';
+        }
+
+        // Cerrar factura y reiniciar tienda
+        function closeInvoice() {
+            document.getElementById('invoice-modal').style.display = 'none';
+            cart = [];
+            updateCart();
+        }
+
+        window.onload = renderProducts;
+    </script>
+</body>
+</html>
